@@ -7,117 +7,396 @@
 <meta name="description" content="Legends of the Game makes free trackers and tools for Final Fantasy XIV and other games. Everything. Forget Nothing.">
 <link rel="canonical" href="https://legendmemoria.org/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
 <meta property="og:title" content="Legends of the Game">
 <meta property="og:description" content="Free trackers and tools for Final Fantasy XIV and other games. Everything. Forget Nothing.">
 <meta property="og:url" content="https://legendmemoria.org/">
 <meta property="og:type" content="website">
+<style>
+/* ---------- Shared tokens (hub, /lunar, /apex) ---------- */
+:root{
+  --bg:#f4efe4; --surface:#fffaf0; --surface-2:#f9f3e6; --ink:#221d16; --ink-soft:#5b5244;
+  --line:#d9cdb4; --accent:#8a5a12; --accent-ink:#ffffff; --accent-soft:#f1e3c6;
+  --live:#2f6b3a; --soon:#6b5a3a; --teal:#1f6f62;
+  --focus:#1f5fbf;
+  --radius:10px; --wrap:1200px; --prose:68ch;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#12131c; --surface:#1b1d29; --surface-2:#222534; --ink:#ece4d2; --ink-soft:#a89f8c;
+    --line:#2e3142; --accent:#e0b25c; --accent-ink:#12131c; --accent-soft:#2c2a2a;
+    --live:#7fc48b; --soon:#c9b48a; --teal:#4fb3a0; --focus:#8ab4ff;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12131c; --surface:#1b1d29; --surface-2:#222534; --ink:#ece4d2; --ink-soft:#a89f8c;
+  --line:#2e3142; --accent:#e0b25c; --accent-ink:#12131c; --accent-soft:#2c2a2a;
+  --live:#7fc48b; --soon:#c9b48a; --teal:#4fb3a0; --focus:#8ab4ff;
+  color-scheme:dark;
+}
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans)}
+h1,h2,h3{font-family:var(--serif);line-height:1.2;margin:0 0 .4em}
+h1{font-size:clamp(2.1rem,6vw,3.4rem)}
+h2{font-size:clamp(1.5rem,3.5vw,2.1rem)}
+h3{font-size:1.2rem}
+p{margin:0 0 1em}
+a{color:var(--accent)}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
+/* .wrap keeps margin:0 auto. No other rule may set margin on an element that has .wrap. */
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 16px}
+.prose{max-width:var(--prose)}
+.muted{color:var(--ink-soft)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--surface);padding:8px 12px;border-radius:6px;z-index:10}
+.skip:focus{left:16px}
+
+/* ---------- Top bar ---------- */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-top:16px;padding-bottom:16px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-weight:700;font-size:1.1rem;color:var(--ink);text-decoration:none}
+.brand svg{width:28px;height:28px}
+.top nav{display:flex;flex-wrap:wrap;gap:4px 16px;margin-left:auto;font-size:.95rem}
+.top nav a{color:var(--ink-soft);text-decoration:none;padding:4px 0}
+.top nav a:hover{color:var(--ink);text-decoration:underline}
+.theme-btn{font:inherit;font-size:.9rem;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+
+/* ---------- Buttons, badges ---------- */
+.btn{display:inline-block;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:600;padding:10px 18px;border-radius:var(--radius);border:2px solid var(--accent)}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.badge{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:2px 9px;border-radius:999px;border:1px solid currentColor}
+.badge.live{color:var(--live)}
+.badge.early{color:var(--accent)}
+.badge.soon{color:var(--soon)}
+
+/* ---------- Hero ---------- */
+.hero{padding:40px 0 48px}
+.eyebrow{font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:.6em}
+.tagline{font-family:var(--serif);font-size:1.3rem;color:var(--accent);margin-bottom:1em}
+.hero .lede{font-size:1.1rem}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px}
+
+/* ---------- Proof strip ---------- */
+.proof{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface)}
+/* margin:0 auto, not margin:0, so the .wrap centring is kept. */
+.proof ul{list-style:none;margin:0 auto;padding:20px 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.proof li{display:flex;flex-direction:column;min-width:0}
+.proof strong{font-family:var(--serif);font-size:1.6rem;line-height:1.1;color:var(--ink)}
+.proof span{font-size:.92rem;color:var(--ink-soft)}
+
+/* ---------- Sections and product bands ---------- */
+section{padding:56px 0}
+.band{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:center;padding:36px 0;border-bottom:1px solid var(--line)}
+.band>*{min-width:0}
+.band:last-of-type{border-bottom:0}
+.band .kind{font-size:.9rem;color:var(--ink-soft);margin-bottom:.5em}
+.band .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:.3em}
+.band .head h3{font-size:1.55rem;margin:0}
+.band ul.points{margin:0 0 1.2em;padding-left:1.2em}
+.band ul.points li{margin-bottom:.3em}
+.actions{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+
+/* Screenshots */
+.shot{margin:0;min-width:0}
+.shot a{display:block;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface);box-shadow:0 1px 0 var(--line),0 12px 28px -18px rgba(0,0,0,.35)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{font-size:.85rem;color:var(--ink-soft);margin-top:8px}
+
+/* Recent changes card (plugin band) */
+.card{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;min-width:0}
+.card h4{font-family:var(--serif);font-size:1.05rem;margin:0 0 .6em}
+.changes{list-style:none;margin:0 0 1em;padding:0;font-size:.95rem}
+.changes li{padding:8px 0;border-bottom:1px dashed var(--line)}
+.changes li:last-child{border-bottom:0}
+.changes b{display:block;font-weight:600}
+.changes span{color:var(--ink-soft)}
+
+/* ---------- Small cards (projects that are not live) ---------- */
+.mini-grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.mini{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}
+.mini .head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-bottom:.3em}
+.mini h3{margin:0;font-size:1.1rem}
+.mini p{font-size:.95rem;color:var(--ink-soft);margin:.4em 0 0}
+
+/* ---------- Install block ---------- */
+.install{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+.install>*{min-width:0}
+.install .head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:.3em}
+.install .head h2{margin:0;font-size:1.5rem}
+.install ol{margin:0;padding-left:1.3em}
+.install ol li{margin-bottom:.3em}
+.copy{display:flex;gap:8px;align-items:stretch;min-width:0}
+.copy code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font:0.9rem/1.4 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.copy button{font:600 .95rem var(--sans);background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:0 16px;cursor:pointer;flex:none}
+.copy-status{font-size:.88rem;color:var(--live);min-height:1.4em;margin:0}
+
+/* ---------- Start here ---------- */
+.paths{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.path{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;border-top:4px solid var(--accent);min-width:0}
+.path.teal{border-top-color:var(--teal)}
+.path ol{margin:0 0 1em;padding-left:1.3em}
+.path ol li{margin-bottom:.35em}
+
+/* ---------- What's new feed + principles ---------- */
+.layout{display:grid;gap:40px;grid-template-columns:minmax(0,1fr)}
+.layout>*{min-width:0}
+.feed{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.feed li{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;min-width:0}
+.feed .meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:.85rem;color:var(--ink-soft);margin-bottom:6px}
+.tag{font-weight:700;color:var(--accent)}
+.feed h3{font-size:1.1rem;margin:0 0 .25em}
+.feed p{margin:0;color:var(--ink-soft);font-size:.95rem}
+.principles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.principles li{border-left:3px solid var(--accent);padding-left:14px}
+.principles h3{font-size:1.05rem;margin-bottom:.2em}
+.principles p{margin:0;color:var(--ink-soft);font-size:.95rem}
+
+/* ---------- Footer ---------- */
+footer{border-top:1px solid var(--line);padding:24px 0;font-size:.92rem;color:var(--ink-soft)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
+
+/* ---------- Wide screens ---------- */
+@media (min-width:860px){
+  .proof ul{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .band{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:48px}
+  .band.flip > .text{order:2}
+  .mini-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .install{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start;padding:28px;gap:48px}
+  .paths{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .layout{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
-<header class="hero">
-  <div class="wrap top">
-    <a class="brand" href="./">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 26 16 16 28 6 16Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 10 21 16 16 22 11 16Z" fill="var(--accent)"/></svg>
-      Legends of the Game
-    </a>
-    <nav aria-label="Site">
-      <a href="#projects">Projects</a>
-      <a href="plugins/">Plugins</a>
-      <a href="process/">How we work</a>
-      <a href="#about">About</a>
-      <a href="https://legendsofthegame.github.io/roadmap/">Roadmap</a>
-      <a href="https://ko-fi.com/legendsofthegame">Ko-fi</a>
-    </nav>
-  </div>
-  <div class="wrap">
-    <p class="eyebrow">An independent game-tools studio</p>
-    <h1>Legends of the Game</h1>
-    <p class="tagline">Everything. Forget Nothing.</p>
-    <p class="lede prose">We make free trackers for the things players want to remember: the quests you finished, the dailies you still have to do, the challenges that reset on Tuesday. Each tool does one job and keeps your data with you.</p>
-  </div>
+<header class="wrap top">
+  <a class="brand" href="./">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4 26 16 16 28 6 16Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M16 10 21 16 16 22 11 16Z" fill="var(--accent)"/></svg>
+    Legends of the Game
+  </a>
+  <nav aria-label="Site">
+    <a href="#tools">Tools</a>
+    <a href="plugins/">Plugins</a>
+    <a href="#start">Start here</a>
+    <a href="#news">What's new</a>
+    <a href="process/">How we work</a>
+    <a href="https://legendsofthegame.github.io/roadmap/">Roadmap</a>
+    <a href="https://ko-fi.com/legendsofthegame">Ko-fi</a>
+  </nav>
+  <button class="theme-btn" type="button" id="theme" aria-pressed="false">Theme: auto</button>
 </header>
 
-<main>
-  <section id="projects">
+<main id="main">
+  <section class="hero" aria-labelledby="h1">
     <div class="wrap">
-      <h2>Projects</h2>
-      <p class="section-note">Tools for Final Fantasy XIV, and challenge trackers for other games.</p>
-
-      <div class="grid">
-
-        <article class="card">
-          <div class="card-head"><h3>Adventurer's Ledger</h3><span class="status live">Live</span></div>
-          <p class="kind">Final Fantasy XIV &middot; Web app</p>
-          <p class="desc">A full progression tracker for your characters: jobs, dailies, weeklies, collections and more. It works in your browser with no account. Your data stays on your device.</p>
-          <div class="actions">
-            <a class="btn" href="https://legendsofthegame.github.io/pandora-lunar/">Open the Ledger</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="card-head"><h3>Time Memoria</h3><span class="status live">Live</span></div>
-          <p class="kind">Final Fantasy XIV &middot; Dalamud plugin</p>
-          <p class="desc">Quest pacing for your adventure. Time Memoria records when you complete quests and shows how your time spreads across the story. It only describes your pace. It does not rank or judge it.</p>
-          <p class="hint">To install, add this URL to <em>Custom Plugin Repositories</em> in the Dalamud settings:</p>
-          <code class="repo-url">https://raw.githubusercontent.com/LegendsOfTheGame/TimeMemoriaV3/main/repo.json</code>
-          <div class="actions" style="margin-top:14px">
-            <a href="https://github.com/LegendsOfTheGame/TimeMemoriaV3">Source on GitHub</a>
-            <a href="plugins/">All our plugins</a>
-          </div>
-        </article>
-
-        <article class="card">
-          <div class="card-head"><h3>Resource Memoria</h3><span class="status live">Early access</span></div>
-          <p class="kind">Windows &middot; Desktop app</p>
-          <p class="desc">A resource tracker for anything with a limit: games, tools and services. The Basic edition is free.</p>
-          <div class="actions">
-            <a class="btn" href="https://legendsofgamedev.itch.io/resource-memoria-basic">Get it on itch.io</a>
-          </div>
-        </article>
-
-        <article class="card is-soon">
-          <div class="card-head"><h3>Lunatic Pandora</h3><span class="status soon">Soon</span></div>
-          <p class="kind">Final Fantasy XIV &middot; Web app</p>
-          <p class="desc">A zero-setup checklist for your daily and weekly routine. Open it and start ticking. It shares its data with the Adventurer's Ledger, so a tick in one shows in the other.</p>
-          <p class="soon-note">Not released yet.</p>
-        </article>
-
-        <article class="card is-soon">
-          <div class="card-head"><h3>Challenges</h3><span class="status soon">Soon</span></div>
-          <p class="kind">Multi-game &middot; Web app</p>
-          <p class="desc">Weekly challenge trackers that know when each game resets.</p>
-          <ul class="sub">
-            <li>Apex Legends</li>
-            <li>Overwatch</li>
-          </ul>
-          <p class="soon-note">Not released yet.</p>
-        </article>
-
+      <p class="eyebrow">An independent game-tools studio</p>
+      <h1 id="h1">Legends of the Game</h1>
+      <p class="tagline">Everything. Forget Nothing.</p>
+      <div class="prose">
+        <p class="lede">Games ask you to remember a lot: the quests you finished, the dailies you still have to do, the challenges that reset this week. Our free tools keep that record for you. Each tool does one job. Your data stays with you.</p>
+      </div>
+      <div class="hero-actions">
+        <a class="btn" href="lunar/">Open the Ledger</a>
+        <a href="#tools">See all tools</a>
       </div>
     </div>
   </section>
 
-  <section id="about" class="about">
-    <div class="wrap about-cols">
-      <div class="prose">
-        <h2>About the studio</h2>
-        <p>Legends of the Game is a small, independent studio. We build tools that we use ourselves, and we share them with everyone for free.</p>
-        <p>Many games ask you to remember a lot: which quests you finished, which rewards you collected, and what resets this week. Our tools keep that record for you, so that you can play instead of keeping notes.</p>
-        <p>You can support the work on <a href="https://ko-fi.com/legendsofthegame">Ko-fi</a>. To see what we build next, read the public <a href="https://legendsofthegame.github.io/roadmap/">roadmap</a>. To learn how we build our tools, read <a href="process/">How we work</a>.</p>
+  <div class="proof" aria-label="Facts about the studio">
+    <ul class="wrap">
+      <li><strong>3</strong><span>tools live now</span></li>
+      <li><strong>0</strong><span>accounts to make</span></li>
+      <li><strong>Free</strong><span>to use</span></li>
+      <li><strong>Public</strong><span>source code on GitHub</span></li>
+    </ul>
+  </div>
+
+  <section id="tools" aria-labelledby="tools-h">
+    <div class="wrap">
+      <h2 id="tools-h">The tools</h2>
+      <p class="muted prose">The screenshots show each tool with an empty character. Each one has a date, because the tools change.</p>
+
+      <!-- Ledger -->
+      <article class="band" aria-labelledby="ledger-h">
+        <div class="text">
+          <div class="head"><h3 id="ledger-h">Adventurer's Ledger</h3><span class="badge live">Live</span></div>
+          <p class="kind">Final Fantasy XIV · Web app</p>
+          <p class="prose">A progression tracker for your characters. It runs in your browser. You do not need an account.</p>
+          <ul class="points">
+            <li>Record dailies, weeklies, jobs and collections.</li>
+            <li>Keep more than one character.</li>
+            <li>Your data stays on your device.</li>
+          </ul>
+          <div class="actions"><a class="btn" href="lunar/">Open the Ledger</a><a href="https://github.com/LegendsOfTheGame/pandora-lunar">Source on GitHub</a></div>
+        </div>
+        <figure class="shot">
+          <a href="lunar/"><img src="assets/shots/ledger.jpg" width="1265" height="800" loading="lazy" alt="The Adventurer's Ledger, Daily tab. A list of daily routines such as The Hunt and Duty Roulette, each with a tick box and a reset timer."></a>
+          <figcaption>Screenshot of the Ledger, Daily tab. Dated mid-December 2026.</figcaption>
+        </figure>
+      </article>
+
+      <!-- Tales of Milestones -->
+      <article class="band flip" aria-labelledby="tom-h">
+        <div class="text">
+          <div class="head"><h3 id="tom-h">Tales of Milestones</h3><span class="badge live">Live</span></div>
+          <p class="kind">Final Fantasy XIV · Dalamud plugin · v3.17.1.15</p>
+          <p class="prose">Quest pacing for your adventure. The plugin records when you complete quests and shows how your time spreads across the story. It is a reflective notebook, not a scoreboard.</p>
+          <ul class="points">
+            <li>It describes your pace. It does not rank it.</li>
+            <li>Everything stays inside the plugin's own windows.</li>
+          </ul>
+          <div class="actions"><a class="btn ghost" href="#install">How to install</a><a href="plugins/">Plugin page</a></div>
+        </div>
+        <aside class="card" aria-labelledby="changes-h">
+          <h4 id="changes-h">Recent changes · v3.17.1.15</h4>
+          <ul class="changes">
+            <li><b>Faster quest recount</b><span>One recount uses about 4% of the memory that it used before.</span></li>
+            <li><b>Faster start after login</b><span>The plugin counts once per second in place of every frame while it sets the start point.</span></li>
+            <li><b>Fix: category totals after login</b><span>A seasonal quest from an event that had not started could make some totals too low.</span></li>
+          </ul>
+          <p style="margin:0"><a href="plugins/">Plugin page</a></p>
+        </aside>
+      </article>
+
+      <!-- Challenge Memoria -->
+      <article class="band" aria-labelledby="apex-h">
+        <div class="text">
+          <div class="head"><h3 id="apex-h">Challenge Memoria</h3><span class="badge live">Live</span></div>
+          <p class="kind">Apex Legends · Web app</p>
+          <p class="prose">A weekly challenge tracker that knows when the week resets. Tick a challenge when you finish it.</p>
+          <div class="actions"><a class="btn ghost" href="apex/">Open Challenge Memoria</a><a href="https://github.com/LegendsOfTheGame/Game-Challenge-Tracker">Source on GitHub</a></div>
+        </div>
+        <figure class="shot">
+          <a href="apex/"><img src="assets/shots/apex.jpg" width="1280" height="800" loading="lazy" alt="Challenge Memoria, Spotlight page for Apex Legends Season 31. Open daily challenges with counters and a weekly reset timer."></a>
+          <figcaption>Screenshot of Challenge Memoria, Spotlight page. Dated mid-November 2026.</figcaption>
+        </figure>
+      </article>
+
+      <h3 style="margin-top:40px">More from the studio</h3>
+      <div class="mini-grid">
+        <article class="mini">
+          <div class="head"><h3>Resource Memoria</h3><span class="badge early">Early access</span></div>
+          <p>Windows desktop app. A tracker for anything with a limit. The Basic edition is free.</p>
+          <p><a href="https://legendsofgamedev.itch.io/resource-memoria-basic">Get it on itch.io</a></p>
+        </article>
+        <article class="mini">
+          <div class="head"><h3>Bait Lookup</h3><span class="badge soon">Soon</span></div>
+          <p>Dalamud plugin for Final Fantasy XIV. Not released yet.</p>
+        </article>
+        <article class="mini">
+          <div class="head"><h3>Lunatic Pandora</h3><span class="badge soon">Not released</span></div>
+          <p>Web app. A zero-setup daily and weekly checklist that shares data with the Ledger.</p>
+        </article>
       </div>
-      <ul class="principles">
-        <li><h3>Your data stays with you</h3><p>Our web apps keep your data in your browser. There is no account to make.</p></li>
-        <li><h3>Free to use</h3><p>Every tool on this page is free. Support is optional.</p></li>
-        <li><h3>Open source</h3><p>The source code is public on GitHub.</p></li>
-      </ul>
+      <p class="muted" style="margin-top:14px;font-size:.92rem">Bestiary Mapper is retired. Its final release is now part of Tales of Milestones.</p>
+    </div>
+  </section>
+
+  <section id="install" aria-labelledby="install-h" style="padding-top:0">
+    <div class="wrap">
+      <div class="install">
+        <div>
+          <div class="head"><h2 id="install-h">Install Tales of Milestones</h2><span class="badge live">Live</span></div>
+          <p class="muted" style="font-size:.92rem">Dalamud plugin · v3.17.1.15</p>
+          <ol>
+            <li>In the game, type <code>/xlsettings</code> to open the Dalamud settings.</li>
+            <li>Select the Experimental tab.</li>
+            <li>Find Custom Plugin Repositories. Paste the repository URL into the empty field.</li>
+            <li>Select the <b>+</b> button, then select Save and Close.</li>
+            <li>Type <code>/xlplugins</code>. Find Tales of Milestones and select Install.</li>
+          </ol>
+        </div>
+        <div>
+          <p style="font-size:.92rem;margin-bottom:.4em">Custom repository URL:</p>
+          <div class="copy">
+            <code id="repo-url">https://legendmemoria.org/repo.json</code>
+            <button type="button" data-copy="repo-url">Copy</button>
+          </div>
+          <p class="copy-status" role="status" aria-live="polite"></p>
+          <p class="muted" style="font-size:.92rem;margin:0">This URL lists all our released plugins. <a href="plugins/">See the plugins page</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="start" aria-labelledby="start-h" style="padding-top:0">
+    <div class="wrap">
+      <h2 id="start-h">Start here</h2>
+      <div class="paths">
+        <article class="path">
+          <h3>New to the Ledger</h3>
+          <ol>
+            <li>Open the Ledger in your browser. You do not need an account.</li>
+            <li>Open Daily or Weekly. Tick what you finish.</li>
+            <li>To fill in your progress, use Copy everything in Tales of Milestones. Then select Import from Tales of Milestones in the Ledger.</li>
+            <li>Come back any time. Your data stays in this browser.</li>
+          </ol>
+          <a class="btn" href="lunar/">Open the Ledger</a>
+        </article>
+        <article class="path teal">
+          <h3>New to the plugin</h3>
+          <ol>
+            <li>Copy the custom repository URL.</li>
+            <li>In the Dalamud settings, open the Experimental tab.</li>
+            <li>Paste the URL, select <b>+</b>, then select Save and Close.</li>
+            <li>Install Tales of Milestones from the plugin installer.</li>
+          </ol>
+          <a class="btn ghost" href="#install">Go to the install steps</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="news" aria-labelledby="news-h" style="padding-top:0">
+    <div class="wrap layout">
+      <div>
+        <h2 id="news-h">What's new</h2>
+        <ul class="feed">
+          <li>
+            <div class="meta"><span class="tag">Tales of Milestones</span><time datetime="2026-12-05">5 December 2026</time></div>
+            <h3>Version 3.17.1.15: faster quest count</h3>
+            <p>The plugin recounts quests with much less memory and starts faster after login. It also fixes some category totals that were too low after login.</p>
+          </li>
+          <li>
+            <div class="meta"><span class="tag">Ledger</span><time datetime="2026-12-10">10 December 2026</time></div>
+            <h3>Next Steps can show the plugin's own list</h3>
+            <p>The entries appear as suggestions.</p>
+          </li>
+          <li>
+            <div class="meta"><span class="tag">Ledger</span><time datetime="2026-11-26">26 November 2026</time></div>
+            <h3>Maintenance countdown</h3>
+            <p>The Ledger shows a countdown to All Worlds maintenance. It locks the site while the maintenance runs.</p>
+          </li>
+          <li>
+            <div class="meta"><span class="tag">Challenge Memoria</span><time datetime="2026-11-02">2 November 2026</time></div>
+            <h3>Weekly reset follows Tuesday 10:00 Pacific</h3>
+            <p>The reset timer now follows the game's real reset time (version 0.15.2).</p>
+          </li>
+        </ul>
+        <p style="margin-top:14px">To see what we build next, read the <a href="https://legendsofthegame.github.io/roadmap/">roadmap</a>.</p>
+      </div>
+      <aside aria-labelledby="about-h">
+        <h2 id="about-h">How we work</h2>
+        <ul class="principles">
+          <li><h3>Your data stays with you</h3><p>Our web apps keep your data in your browser. There is no account to make.</p></li>
+          <li><h3>Free to use</h3><p>Every tool here is free. Support on <a href="https://ko-fi.com/legendsofthegame">Ko-fi</a> is optional.</p></li>
+          <li><h3>Descriptive, not competitive</h3><p>Our tools describe what you did. They do not rank you.</p></li>
+        </ul>
+        <p style="margin-top:16px"><a href="process/">Read how we work</a></p>
+      </aside>
     </div>
   </section>
 </main>
-
-<!-- Ad slot: one fixed unit below the content (see README). Not in use yet.
-<div class="wrap"><div class="ad-slot"></div></div>
--->
 
 <footer>
   <div class="wrap">
@@ -131,5 +410,25 @@
   </div>
 </footer>
 
+<script>
+/* The theme choice is not stored: the hub writes nothing to the browser. */
+(function(){
+  var root=document.documentElement, btn=document.getElementById('theme'), modes=['auto','light','dark'], mode='auto';
+  function apply(){
+    if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}
+    btn.textContent='Theme: '+mode; btn.setAttribute('aria-pressed',mode!=='auto');
+  }
+  btn.addEventListener('click',function(){ mode=modes[(modes.indexOf(mode)+1)%3]; apply(); });
+  apply();
+  document.querySelectorAll('[data-copy]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var text=document.getElementById(b.getAttribute('data-copy')).textContent.trim();
+      var status=b.closest('.copy').parentNode.querySelector('.copy-status');
+      function done(ok){status.textContent=ok?'Copied.':'Select the URL and copy it.'}
+      if(navigator.clipboard){navigator.clipboard.writeText(text).then(function(){done(true)},function(){done(false)})}else{done(false)}
+    });
+  });
+})();
+</script>
 </body>
 </html>
