@@ -249,7 +249,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
       <article class="band flip" aria-labelledby="tom-h">
         <div class="text">
           <div class="head"><h3 id="tom-h">Tales of Milestones</h3><span class="badge live">Live</span></div>
-          <p class="kind">Final Fantasy XIV · Dalamud plugin · v3.17.1.15</p>
+          <p class="kind">Final Fantasy XIV · Dalamud plugin · v3.17.2.15</p>
           <p class="prose">Quest pacing for your adventure. The plugin records when you complete quests and shows how your time spreads across the story. It is a reflective notebook, not a scoreboard.</p>
           <ul class="points">
             <li>It describes your pace. It does not rank it.</li>
@@ -258,8 +258,9 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
           <div class="actions"><a class="btn ghost" href="#install">How to install</a><a href="plugins/">Plugin page</a></div>
         </div>
         <aside class="card" aria-labelledby="changes-h">
-          <h4 id="changes-h">Recent changes · v3.17.1.15</h4>
+          <h4 id="changes-h">Recent changes · v3.17.2.15</h4>
           <ul class="changes">
+            <li><b>Fix: "Festival #261" in Active Events</b><span>This row was not an event. The game uses this number to play the Starlight music in Lower Jeuno.</span></li>
             <li><b>Faster quest recount</b><span>One recount uses about 4% of the memory that it used before.</span></li>
             <li><b>Faster start after login</b><span>The plugin counts once per second in place of every frame while it sets the start point.</span></li>
             <li><b>Fix: category totals after login</b><span>A seasonal quest from an event that had not started could make some totals too low.</span></li>
@@ -307,7 +308,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
       <div class="install">
         <div>
           <div class="head"><h2 id="install-h">Install Tales of Milestones</h2><span class="badge live">Live</span></div>
-          <p class="muted" style="font-size:.92rem">Dalamud plugin · v3.17.1.15</p>
+          <p class="muted" style="font-size:.92rem">Dalamud plugin · v3.17.2.15</p>
           <ol>
             <li>In the game, type <code>/xlsettings</code> to open the Dalamud settings.</li>
             <li>Select the Experimental tab.</li>
@@ -363,14 +364,19 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
         <h2 id="news-h">What's new</h2>
         <ul class="feed">
           <li>
-            <div class="meta"><span class="tag">Tales of Milestones</span><time datetime="2026-12-05">5 December 2026</time></div>
-            <h3>Version 3.17.1.15: faster quest count</h3>
-            <p>The plugin recounts quests with much less memory and starts faster after login. It also fixes some category totals that were too low after login.</p>
+            <div class="meta"><span class="tag">Tales of Milestones</span><time datetime="2026-12-24">24 December 2026</time></div>
+            <h3>Version 3.17.2.15: Active Events fix</h3>
+            <p>Active Events no longer shows "Festival #261". It was not an event: the game uses this number to play the Starlight music in Lower Jeuno.</p>
           </li>
           <li>
             <div class="meta"><span class="tag">Ledger</span><time datetime="2026-12-10">10 December 2026</time></div>
             <h3>Next Steps can show the plugin's own list</h3>
             <p>The entries appear as suggestions.</p>
+          </li>
+          <li>
+            <div class="meta"><span class="tag">Tales of Milestones</span><time datetime="2026-12-05">5 December 2026</time></div>
+            <h3>Version 3.17.1.15: faster quest count</h3>
+            <p>The plugin recounts quests with much less memory and starts faster after login. It also fixes some category totals that were too low after login.</p>
           </li>
           <li>
             <div class="meta"><span class="tag">Ledger</span><time datetime="2026-11-26">26 November 2026</time></div>
