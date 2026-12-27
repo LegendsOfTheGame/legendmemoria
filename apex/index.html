@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Challenge Memoria">
 <meta name="theme-color" content="#12151d">
-<title>Challenge Memoria · Apex v0.16.1</title>
+<title>Challenge Memoria · Apex v0.16.2</title>
 <style>
 /* ==========================================================================
    Shell tokens, from Pandora Lunar's style.css (commit 739a743 and later).
@@ -398,6 +398,23 @@ body{background:var(--ink);color:var(--text);font-family:var(--font-body);font-s
 .b-row .b-field{flex:1;}
 .b-save{width:100%;padding:11px;background:var(--a);border:none;border-radius:4px;color:#fff;font-family:"Barlow Condensed",sans-serif;font-size:16px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;cursor:pointer;transition:all 0.15s;margin-top:4px;}
 .b-save:active{transform:scale(0.97);}
+.b-save:disabled{opacity:0.45;cursor:default;}
+/* IMPORT LIST */
+.imp-card{max-width:620px;}
+#impText{resize:vertical;min-height:90px;line-height:1.5;}
+.imp-ai{margin-bottom:12px;padding:9px 12px;border:1px solid var(--border);border-radius:4px;font-size:13px;color:var(--text2);}
+.imp-ai summary{cursor:pointer;color:var(--text);font-size:14px;}
+.imp-ai ol{margin:9px 0;padding-left:20px;}
+.imp-ai li{margin:4px 0;}
+.imp-ai textarea{margin-top:9px;font-size:12px;}
+.imp-ai p{margin:9px 0 0;}
+.imp-row{display:flex;gap:9px;align-items:flex-start;padding:7px 2px;border-bottom:1px solid var(--border);font-size:14px;color:var(--text);cursor:pointer;}
+.imp-row input{margin-top:3px;accent-color:var(--a);}
+.imp-row small{display:block;font-size:12px;color:var(--text2);}
+.imp-row.off>span{opacity:0.75;}
+.imp-row select{display:block;margin-top:5px;max-width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:4px;background:var(--bg3);color:var(--text);font-size:13px;}
+.imp-row.unknown small{color:var(--star);}
+#impNote{font-size:12px;color:var(--text2);margin:8px 0 12px;min-height:1em;}
 
 /* STATS */
 .stats-card{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:20px;max-width:380px;width:95%;max-height:85vh;overflow-y:auto;text-align:left;}
@@ -543,7 +560,7 @@ body{background:var(--ink);color:var(--text);font-family:var(--font-body);font-s
            Caps: PATCH stops at 9, so a patch after x.y.9 is x.(y+1).0.
            MINOR stops at 99, so the bump after x.99.z is (x+1).0.0.
            The commit and the update time come from version.json, which the publish step writes. -->
-      <div class="rail-ver"><span id="app-version" data-version="0.16.1">v0.16.1</span><span id="app-build"></span></div>
+      <div class="rail-ver"><span id="app-version" data-version="0.16.2">v0.16.2</span><span id="app-build"></span></div>
     </div>
   </nav>
 
@@ -572,6 +589,12 @@ body{background:var(--ink);color:var(--text);font-family:var(--font-body);font-s
         <p>The bottom of the rail shows one countdown at a time: weekly reset, daily reset and season end. The countdown changes every 5 seconds. Click a dot to show a countdown. A countdown that is near zero stays on the screen.</p>
         <p>The weekly reset and the season start are on Tuesday at 10:00 Pacific time. That is 18:00 UTC in winter and 17:00 UTC in summer. The daily reset is every day at 03:00 Pacific time. That is 11:00 UTC in winter and 10:00 UTC in summer.</p>
 
+        <h3>Import a list</h3>
+        <p>You can add many challenges at the same time. In Daily or in Weekly, click <code>Import list</code>. Select the dailies or a week. Type or paste one challenge on each line, for example <code>Deal 3,000 damage | +3 | 1,200/3,000</code>. The number after the plus sign is the number of stars. The last part is your progress. You can also write <code>Completed</code>, or write no progress.</p>
+        <p>To make the list from a screenshot, open <code>Make the list from a screenshot with an AI chat</code> in the same window. Copy the prompt, send it with your screenshot to an AI chat that can read images, and paste the answer in the list.</p>
+        <p>The tracker shows each line before it adds the challenges. If the game cut off the text, select the challenge from the list. If the tracker does not recognize a line, correct the line, or tick it to add a reminder. A list for a week adds to that week. If a challenge is already in the week, or in another week, the list updates its progress there. A full list for the dailies replaces the changeable dailies. A shorter list updates the dailies that it contains.</p>
+        <p>The end screen of a match shows dailies and weeklies together. Import that list in Daily and in Weekly. The tracker does not tick a challenge that belongs in the other place.</p>
+
         <h3>Backups</h3>
         <p>Click the backup icon at the bottom of the rail, or open Settings and then Data. Click <code>Export Save File</code> to save a <code>.json</code> file. Click <code>Import Save File</code> to load a file.</p>
         <p><strong>WARNING:</strong> If you clear the site data of your browser, the browser erases your challenges. Export a save file first.</p>
@@ -586,6 +609,7 @@ body{background:var(--ink);color:var(--text);font-family:var(--font-body);font-s
       <div class="panel" id="p1">
         <div class="dreset"><span class="dreset-lbl">Next Daily Reset</span><span class="dreset-val" id="dResetVal">--:--:--</span></div>
         <div id="dList"></div>
+        <button class="add-challenge-btn" onclick="openImport('daily')">&#8601; Import list</button>
       </div>
       <!-- The Weekly week buttons are in the frame row. -->
       <div class="panel" id="p2"><div id="weeklyApp"></div></div>
@@ -784,6 +808,39 @@ body{background:var(--ink);color:var(--text);font-family:var(--font-body);font-s
     <div class="b-label" style="margin-bottom:4px">Preview</div>
     <div class="b-preview" id="bPreview">Select a challenge type to continue</div>
     <button class="b-save" onclick="saveChallenge()">Save Challenge</button>
+  </div>
+</div>
+
+<!-- IMPORT LIST -->
+<div class="ov" id="ovImport">
+  <div class="builder-card imp-card">
+    <div class="b-title">
+      <span>Import list</span>
+      <button class="obtn" style="padding:5px 12px;font-size:13px" onclick="closeOv('ovImport')" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="b-field">
+      <label class="b-label" for="impWhere">Add to</label>
+      <select class="b-select" id="impWhere" onchange="_impPick=new Map();drawImport()"></select>
+    </div>
+    <div class="b-field">
+      <label class="b-label" for="impText">One challenge on each line</label>
+      <textarea class="b-input" id="impText" rows="7" spellcheck="false" oninput="drawImport()" placeholder="Play 4 matches as Valkyrie | +2 | 1/4&#10;Deal 3,000 damage | +3 | Completed"></textarea>
+    </div>
+    <details class="imp-ai" id="impAi">
+      <summary>Make the list from a screenshot with an AI chat</summary>
+      <ol>
+        <li>Take a screenshot of your challenges. Cut out the names of other players.</li>
+        <li>Click <b>Copy AI prompt</b>.</li>
+        <li>Open an AI chat that can read images, for example ChatGPT, Gemini or Claude. Add the screenshot, paste the prompt and send it.</li>
+        <li>Copy the answer and paste it in the box above.</li>
+      </ol>
+      <button class="s-btn" id="impCopy" onclick="copyImpPrompt()">Copy AI prompt</button>
+      <textarea class="b-input" id="impPrompt" rows="6" readonly aria-label="AI prompt"></textarea>
+      <p>Compare each line with the game before you add it. An AI can read a number incorrectly. This page does not send your screenshot to a server, but the AI service receives it.</p>
+    </details>
+    <div id="impRows"></div>
+    <div id="impNote"></div>
+    <button class="b-save" id="impAdd" onclick="saveImport()">Add all</button>
   </div>
 </div>
 
@@ -1378,6 +1435,7 @@ const WeeklyPanel={
       ring:computed(()=>({strokeDashoffset:119.4-119.4*rp.value/100})),
       pctLabel:computed(()=>Math.round(rp.value)+"%"),
       add(){openBuilder(wn.value);},
+      importList(){openImport(wn.value);},
     };
   },
   template:`
@@ -1389,7 +1447,8 @@ const WeeklyPanel={
       <div v-if="!chs.length" class="empty-week">No challenges yet. Add them below.</div>
       <challenge-card v-for="c in ordered" :key="c.id" :c="c"></challenge-card>
       <button v-if="chs.length<10" class="add-challenge-btn" @click="add">+ Add Challenge</button>
-      <div v-else style="text-align:center;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);padding:6px">Week full (10/10)</div>
+      <button v-if="chs.length<10" class="add-challenge-btn" @click="importList">↙ Import list</button>
+      <div v-if="chs.length>=10" style="text-align:center;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text3);padding:6px">Week full (10/10)</div>
     </div>`
 };
 
@@ -2086,6 +2145,333 @@ function saveDailySlot(){
   sl.stars=parseInt(document.getElementById("dbStars").value)||2;
   sl.reminder=t==="reminder"?document.getElementById("dbReminder").value:null;
   sl.val=0;save();closeOv("ovDailyBuilder");updRailCounts();
+}
+
+/* ================================================================
+   IMPORT LIST
+   One challenge on each line: "Play 4 matches as Valkyrie | +2 | 1/4" or
+   "Restore 2,000 health | +5 | Completed". The number after "+" is the
+   stars; "+?" or no "+" means not known. The progress can be absent. The
+   words follow the game and chText(). Each pattern must match the whole
+   line: a challenge with extra words is not the challenge that it looks
+   like, so it is not recognized. Such a line can go in as a reminder.
+================================================================ */
+const IMP_WPN={
+  "Assault Rifles":"assault rifles?|ars?","Submachine Guns":"sub-?\\s?machine guns?|smgs?","Light Machine Guns":"light machine guns?|lmgs?",
+  "Marksman Weapons":"marksman(?: weapons?| rifles?)?","Sniper Rifles":"sniper(?: rifles?)?s?","Pistols":"pistols?","Shotguns":"shotguns?",
+  "Ordnances":"ordnances?|grenades?","Akimbos":"akimbos?(?: weapons?)?","Red-Tier Weapons":"red[- ]tier(?: weapons?)?",
+};
+const IMP_RULES=(()=>{
+  const N="(\\d+)",C="(assault|recon|skirmisher|support|controller)";
+  const W="(?:with|using) (?:an? )?("+Object.values(IMP_WPN).join("|")+")";
+  const CC=`as (?:an? )?${C}(?: legends?)?(?: (?:or|and|\\/) (?:an? )?${C})?(?: class)?(?: legends?)?`;
+  const M="in (?:a|one|1)(?: single)? match";
+  const n1=m=>({n1:m[1]}),n12=m=>({n1:m[1],n2:m[2]||"1"}),cls=s=>s?s[0].toUpperCase()+s.slice(1):null;
+  const cc=m=>({n1:m[1],cls1:cls(m[2]),cls2:cls(m[3])});
+  const wpn=m=>({n1:m[1],wpn:Object.keys(IMP_WPN).find(k=>new RegExp(`^(?:${IMP_WPN[k]})$`).test(m[2]))});
+  return[
+    ["play_matches",`play ${N} (?:matches|games)`,n1],
+    ["play_matches_class",`play ${N} matches ${CC}`,cc],
+    ["ranked_matches",`play ${N} ranked matches`,n1],
+    ["dmg_general",`deal ${N} damage`,n1],
+    ["dmg_class",`deal ${N} damage ${CC}`,cc],
+    ["dmg_weapon",`deal ${N} damage ${W}`,wpn],
+    ["dmg_hipfire",`deal ${N} damage (?:from|while|with|by)(?: the)? hip-?\\s?fir(?:e|ing)`,n1],
+    ["dmg_single",`deal ${N} damage ${M}`,n1],
+    ["kills",`get ${N} kills?`,n1],
+    ["kills_assists",`get ${N} kills? (?:or|and|\\/) assists?`,n1],
+    ["kills_assists_weapon",`get ${N} kills? (?:or|and|\\/) assists? ${W}`,wpn],
+    ["kills_single",`get ${N} kills? ${M}`,n1],
+    ["kills_same_legend",`kill ${N} (?:players?|enem(?:y|ies)|opponents?) (?:while )?(?:using|playing|with)(?: the)? same legend(?: as you)?`,n1],
+    ["headshots",`(?:get|land|hit) ${N} headshots?`,n1],
+    ["knockdowns",`get ${N} knockdowns?`,n1],
+    ["finishing_move",`perform ${N} (?:finishing moves?|finishers?)`,n1],
+    ["top_finish",`(?:get|finish|place)(?: an?)?(?: in)?(?: the)? top ${N}(?: finish(?:es)?)?(?: ${N} times?)?`,n12],
+    ["top_finish_events",`finish(?: in)?(?: the)? top ${N} with ${N} combined kills?\\W+knock(?:down)?s?\\W+(?:or |and )?assists?`,n12],
+    ["survive_rings",`survive ${N} ring closings?`,n1],
+    ["win",`win (${"\\d+"}|an?|one) (?:match(?:es)?|games?)`,m=>({n1:/\d/.test(m[1])?m[1]:"1"})],
+    ["outlive",`outlive ${N} (?:opponents?|players?|enemies)`,n1],
+    ["revive",`revive (?:an? )?(?:squadmates?|teammates?|allies|ally) ${N} times?`,n1],
+    ["revive",`revive ${N} (?:squadmates?|teammates?|allies)`,n1],
+    ["restore_health",`(?:restore|heal) ${N} (?:health|hp)`,n1],
+    ["restore_shields",`restore ${N} shields?`,n1],
+    ["open_bins",`open ${N} supply bins?`,n1],
+    ["loot_stronghold",`loot ${N} items? (?:from|in)(?: an?| the)? strongholds?`,n1],
+    ["loot_epic",`loot ${N} epic(?: \\(purple\\))? items?`,n1],
+    ["loot_legendary",`loot ${N} legendary(?: \\(gold\\))? items?`,n1],
+    ["loot_care_pkg",`loot ${N}(?: neutral)? care packages?`,n1],
+    ["craft_replicator",`craft ${N} (?:times?|items?) (?:at|in|from|using)(?: an?| the)? replicators?`,n1],
+    ["obtain_arsenal",`obtain ${N} weapons? from(?: an?| the)? arsenals?`,n1],
+    ["equip_attachment",`equip a weapon attachment in ${N}(?: different)? matches`,n1],
+    ["thank_squadmate",`thank (?:a |your )?squadmates? in ${N}(?: different)? matches`,n1],
+    ["mantle_boost",`perform ${N} mantle boosts? ${M}`,n1],
+    ["reinforce_hardlight",`reinforce ${N} hardlights? as (?:an? )?${C}(?: legends?)?`,m=>({n1:m[1],cls:cls(m[2])})],
+    ["break_hardlight",`break ${N} hardlights?`,n1],
+  ].map(([type,re,get])=>({type,re:new RegExp(`^${re}$`),get}));
+})();
+
+// The prompt for an AI chat that reads a screenshot. The challenge texts come from chText() and
+// IMP_RULES, so a new challenge type is in the prompt without a change here.
+function impPrompt(){
+  const texts=[...new Set(IMP_RULES.map(r=>r.type))].map(type=>{
+    const cl=/_class$|^reinforce_hardlight$/.test(type)?"CLASS":null;
+    const d=document.createElement("div");
+    d.innerHTML=chText({type,n1:"987",n2:"654",cls1:cl,cls2:null,cls:cl,wpn:"WEAPON",mode:""});
+    return d.textContent.trim().replace("987","N").replace("654","M").replace(/\((s|es)\)/g,"$1");
+  });
+  return`Read the attached screenshots of Apex Legends challenges. Write one line for each challenge. Put all the lines in one code block, with no other text.
+
+Format of each line:
+challenge text | +stars | progress
+
+Examples:
+Play 2 matches | +1 | 0/2
+Deal 3,000 damage from hipfire | +5 | 1,941/3,000
+Restore 2,000 health | +5 | Completed
+Open 10 supply bins | +? | Completed
+Deal 250 dam … ne guns | +? | 120/250
+
+Rules:
+1. Copy each number exactly as the image shows it. Do not calculate and do not guess.
+2. Stars: use the number in the star or below it. If there is a check mark, or if you cannot read the number, write +?.
+3. Progress: copy the two numbers, for example 6/10. They are on the bar or to the right of the text. Write Completed if the image shows "Completed" or a check mark, or if the two numbers are the same. If you cannot see the progress, do not write the last part.
+4. The panel in a match cuts off and scrolls a long text. A row can show the end of the text, then "-", then the start again. If exactly one of the known texts below fits, write that full text. If more than one fits, write the part that you see at the start, then …, then the part that you see at the end.
+5. Do not include titles, timers, player names, "BR" labels, or totals such as "0/5 Completed".
+6. Write each challenge one time, in the order of the image.
+7. If the game is not in English, write the known text that has the same meaning. If a challenge is not in the known texts, copy its text.
+8. If you cannot see an image, tell me. Do not invent lines.
+
+Known texts (N and M are numbers):
+${texts.join("\n")}
+Play N matches as LEGEND
+
+WEAPON: ${WEAPONS.join(", ")}
+CLASS: ${CLASSES.join(", ")} (one class, or two with "or" between them)
+LEGEND: ${ALL_LEGS.join(", ")}`;
+}
+async function copyImpPrompt(){
+  const box=document.getElementById("impPrompt"),btn=document.getElementById("impCopy");let ok=true;
+  try{await navigator.clipboard.writeText(box.value);}
+  catch{box.focus();box.select();ok=document.execCommand("copy");}
+  btn.textContent=ok?"Copied":"Copy the text below";
+  setTimeout(()=>{btn.textContent="Copy AI prompt";},2500);
+}
+// An AI chat can add marks around the lines: a code block, bold text, a heading or a table.
+function cleanImportText(text){
+  return text.split("\n").map(l=>l.replace(/\*\*|__|`/g,"").replace(/\\([|+*.-])/g,"$1").replace(/\.{3}/g,"…").trim())
+    .map(l=>/^\|.*\|$/.test(l)?l.slice(1,-1).trim():l)
+    .filter(l=>l&&!/^#|:$|^[a-z]*$|^[\s|:-]+$/.test(l)&&!/^(?:challenge(?: text)?|text)\s*\|/i.test(l));
+}
+
+// One line of the list: {text, stars (null = not known), prog (null = not known, "done" or
+// [value, target]), c (null = not recognized), leg}.
+function parseImportLine(line){
+  let text=line.trim().replace(/^(?:[-*•]|\d+[.)])\s+/,""),stars=null,prog=null;
+  text=text.replace(/\s*\|\s*(?:\?|-|n\/a|unknown)?$/i,"");
+  const pr=text.match(/[|\s]\s*(?:✓\s*)?(?:(completed?|done)|(\d[\d,]*)\s*\/\s*(\d[\d,]*))$/i),num=s=>parseInt(s.replace(/,/g,""));
+  if(pr){text=text.slice(0,pr.index).replace(/[\s|]+$/,"");prog=pr[1]?"done":[num(pr[2]),num(pr[3])];}
+  const st=text.match(/(?:[|\s]\s*\+|\|)\s*(\d+|\?)\s*(?:stars?|⭐)?$/i);
+  if(st){text=text.slice(0,st.index).replace(/[\s|]+$/,"");stars=parseInt(st[1])||null;}
+  let t=text.toLowerCase().replace(/(\d)[,.](?=\d{3}\b)/g,"$1").replace(/\((s|es)\)/g,"$1").replace(/\s+/g," ").replace(/\.$/,""),mode="";
+  t=t.replace(/^(nbr|br|ranked|battle royale)(?: only)?\s*[:-]?\s+/,(_,m)=>{mode=m==="battle royale"?"br":m;return"";});
+  t=t.replace(/ in (br|battle royale|ranked)(?: mode| matches)?$/,(_,m)=>{mode=m==="ranked"?"ranked":"br";return"";});
+  const lg=t.match(/^play (\d+) matches as (.+)$/),leg=lg&&ALL_LEGS.find(l=>l.toLowerCase()===lg[2]);
+  if(leg)return{text,stars,prog,c:null,leg,n:lg[1]};
+  for(const r of IMP_RULES){
+    const m=t.match(r.re);if(!m)continue;
+    return{text,stars,prog,c:{type:r.type,n1:"0",n2:null,cls1:null,cls2:null,cls:null,wpn:null,mode:mode||(BR_ONLY_TYPES.includes(r.type)?"br":""),reminder:null,...r.get(m)}};
+  }
+  return{text,stars,prog,c:null};
+}
+// Two challenges with the same key are the same challenge. The stars do not count.
+function impKey(c){return[c.type,parseInt(c.n1)||0,parseInt(c.n2)||0,c.cls1||"",c.cls2||"",c.cls||"",c.wpn||"",c.reminder||""].join("|").toLowerCase();}
+
+// The in-game panel cuts off a long text: "eal 250 damage with light mac". This finds the one
+// challenge that contains it, first with all the words, then without the two damaged end words.
+// The panel also scrolls: "Deal 250 dam … ne guns" has the start and the end of the text.
+function impFindCut(text,list){const h=impCutHits(text,list);return h.length===1?h[0]:null;}
+function impCutHits(text,list){
+  const norm=s=>s.replace(/<span class="br-b">.*?<\/span>/g,"").replace(/<[^>]*>/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  // The first letter at a cut can be wrong: "le guns" for "ne guns".
+  const same=(a,b)=>a.length===b.length&&[...a].filter((x,i)=>x!==b[i]).length<=(b.length>4?1:0);
+  const all=list.filter(c=>c.active!==false&&c.type!=="reminder").map(c=>[c,norm(chText(c))]),w=s=>s.trim().split(/\s+/);
+  let tests;
+  if(text.includes("…")){
+    const [a,b]=text.replace(/ in BR$/i,"").split("…").map(w);
+    tests=[[a,b],[a,b.slice(1)],[a.slice(0,-1),b],[a.slice(0,-1),b.slice(1)]].map(([x,y])=>[norm(x.join(" ")),norm(y.join(" "))])
+      .map(([x,y])=>[x.length+y.length,t=>t.startsWith(x)&&y&&same(t.slice(-y.length),y)]);
+  }else{
+    const words=w(text);if(words.length<4)return[];
+    tests=[words,words.slice(1,-1)].map(x=>norm(x.join(" "))).map(x=>[x.length,t=>t.includes(x)]);
+  }
+  for(const [len,fits] of tests){
+    const hit=len>7?all.filter(([,t])=>fits(t)).map(([c])=>c):[];
+    if(hit.length)return hit;
+  }
+  return[];
+}
+// All the challenges that a cut-off text can be, for a challenge that is not in the tracker yet.
+function impGuess(p){
+  const inText=(p.text.replace(/,/g,"").match(/\d+/g)||[]),nums=Array.isArray(p.prog)?[String(p.prog[1])]:[...new Set(inText)],list=[];
+  for(const type of new Set(IMP_RULES.map(r=>r.type)))for(const n of nums){
+    const c={type,n1:n,n2:null,cls1:null,cls2:null,cls:null,wpn:null,mode:BR_ONLY_TYPES.includes(type)?"br":"",reminder:""};
+    if(type==="top_finish_events"||/^dmg_/.test(type)&&+n<100)continue; // No challenge asks for less than 100 damage.
+    if(type==="top_finish")list.push({...c,n1:inText.length>1?inText[0]:"5",n2:n});
+    else if(type==="reinforce_hardlight")CLASSES.forEach(cls=>list.push({...c,cls}));
+    else if(/_class$/.test(type))CLASSES.forEach(cls1=>[null,...CLASSES].forEach(cls2=>{if(cls1!==cls2)list.push({...c,cls1,cls2});}));
+    else if(/_weapon$/.test(type))WEAPONS.forEach(wpn=>list.push({...c,wpn}));
+    else list.push(c);
+  }
+  const hits=impCutHits(p.text,list);
+  return hits.length<=WEAPONS.length?hits:[];
+}
+// What the import does with each line. where: "daily" or a season week number.
+// pick: the lines whose tick the player changed, by line number and text.
+function planImport(text,where,pick=new Map()){
+  const daily=where==="daily",old=daily?S.daily.slots:(S.weeks[where]||[]),seen=new Set();
+  let room=daily?old.length:Math.max(0,10-old.length);
+  // The end screen of a match shows dailies and weeklies in one list. A weekly must not
+  // take the slot of a daily, and a daily must not go into a week.
+  // The in-game panel mixes the weeks. A week that has no challenges yet gets all the lines.
+  const rest=daily||!old.length?[]:Object.keys(S.weeks).filter(w=>+w!==where).flatMap(w=>S.weeks[w]||[]);
+  const inWeek=k=>Object.keys(S.weeks).find(w=>(S.weeks[w]||[]).some(c=>impKey(c)===k));
+  const isDaily=(p,k)=>p.leg?p.n==="4":p.c&&(p.c.type==="play_matches"&&p.c.n1==="2"||S.daily.slots.some(c=>c.active&&impKey(c)===k));
+  return cleanImportText(text).map((line,i)=>{
+    const p=parseImportLine(line),r={id:i+"|"+line,text:p.text,to:daily?"slot":"week",c:p.c,note:"",on:true,off:false};
+    const cut=!p.c&&!p.leg&&(impFindCut(p.text,old)||!daily&&impFindCut(p.text,rest));
+    if(cut){p.c=r.c={type:cut.type,n1:cut.n1,n2:cut.n2,cls1:cut.cls1,cls2:cut.cls2,cls:cut.cls,wpn:cut.wpn,mode:cut.mode,reminder:""};}
+    const guess=!cut&&!p.c&&!p.leg?impGuess(p):[],chosen=guess.length===1?guess[0]:guess.find(c=>impKey(c)===pick.get("guess "+r.id));
+    if(guess.length>1)r.guess=guess;
+    if(chosen)p.c=r.c=chosen;
+    if(daily&&p.leg&&p.n==="4"){r.to="play4";r.leg=p.leg;}
+    else if(daily&&p.c&&p.c.type==="play_matches"&&p.c.n1==="2")r.to="play2";
+    else if(!p.c){
+      // chText() puts a reminder on the page as HTML, so markup characters go out.
+      r.c={type:"reminder",n1:"0",n2:null,cls1:null,cls2:null,cls:null,wpn:null,mode:"",reminder:p.text.replace(/[<>&]/g,"")};
+      r.unknown=true;r.on=false;r.note="Not recognized. Correct the line, or tick it to add a reminder with no progress.";
+      if(r.guess)r.note="The text is cut off. Select the challenge.";
+    }
+    const mine=!daily?null:r.to==="slot"?old.find(c=>c.active&&impKey(c)===impKey(r.c)):S.daily.fixed[r.to];
+    r.stars=p.stars||(mine&&mine.stars)||(r.to==="play2"?1:daily?2:5);
+    if(!p.stars&&!r.unknown&&!(mine&&mine.stars))r.note=`Stars not known. ${r.stars} is used.`;
+    if(cut)r.note="The text is cut off. This challenge contains it.";
+    if(chosen&&!r.guess)r.note=`The text is cut off. Compare: "${p.text}".`+(p.stars?"":` Stars not known. ${r.stars} is used.`);
+    const tgt=r.to==="play2"?2:r.to==="play4"?4:getTarget(r.c);
+    r.val=p.prog==="done"?tgt:p.prog&&p.prog[1]===tgt?Math.min(p.prog[0],tgt):null;r.tgt=tgt;
+    if(p.prog&&r.val===null&&!r.unknown)r.note=`The progress is for a target of ${fmtN(p.prog[1])}, so it is not used.`;
+    const key=r.to==="slot"||r.to==="week"?impKey(r.c):r.to;
+    if(seen.has(key)){r.on=false;r.note="This challenge is already in the list.";}
+    else if(!daily){
+      // The same challenge is not added again. It gets the new progress if that is higher.
+      const here=old.find(c=>impKey(c)===key),c=here||rest.find(c=>impKey(c)===key),cur=c?S.progress[c.id]||0:0;
+      const at=here?"Already in the week":c?`Already in ${wkLabel(+inWeek(key))}`:"";
+      if(c&&r.val>cur&&!r.unknown){r.to="update";r.id0=c.id;r.note=`${at}. Progress: ${fmtN(cur)} to ${fmtN(r.val)}.`;}
+      else if(c){r.on=false;r.off=true;r.note=at+(r.val!==null&&r.val<cur?`, with more progress (${fmtN(cur)}).`:".");}
+    }
+    const other=daily?r.to==="slot"&&!mine&&!r.unknown&&inWeek(key):r.to==="week"&&!r.off&&isDaily(p,key);
+    if(r.on&&other){r.on=false;r.note=daily?`This challenge is in ${wkLabel(+other)}. Import it there.`:"This is a daily challenge. Import it in Daily.";}
+    else if(other)r.note="This is a daily challenge. Import it in Daily.";
+    seen.add(key);
+    if(pick.has(r.id)&&!r.off)r.on=pick.get(r.id);
+    if(r.on&&(r.to==="slot"||r.to==="week")){
+      if(room>0)room--;
+      else{r.on=false;r.off=true;r.note=daily?`There is room for only ${old.length} changeable dailies.`:"The week is full (10 challenges).";}
+    }
+    return r;
+  });
+}
+// Sets the progress of a line and adds the difference to the stats, as commitP() does.
+function impProgress(r,cur,set){
+  if(r.val===null||r.unknown||r.val<=cur)return;
+  set(r.val);
+  if(r.c&&r.to!=="play2")addStat(statBucket(r.c.type),r.val-cur);
+}
+function applyImport(rows,where){
+  const on=rows.filter(r=>r.on);
+  if(where!=="daily"){
+    if(!S.weeks[where])S.weeks[where]=[];
+    on.forEach((r,i)=>{
+      const id=r.id0||`c_${Date.now()}_${where}_${i}_${S.weeks[where].length}`;
+      if(!r.id0)S.weeks[where].push({id,...r.c,stars:r.stars});
+      impProgress(r,S.progress[id]||0,v=>{S.progress[id]=v;});
+    });
+    S.selectedWeek=where;
+    return on.length;
+  }
+  S.dailyEnabled=true;
+  const f=S.daily.fixed,slots=on.filter(r=>r.to==="slot");
+  on.forEach(r=>{
+    if(r.to==="play4"&&f.play4.legend!==r.leg){f.play4.val=0;f.play4.legend=r.leg;}
+    const d=f[r.to];if(!d)return;
+    d.stars=r.stars;impProgress(r,d.val||0,v=>{d.val=v;});
+  });
+  // A full list replaces the changeable dailies. The same daily keeps its progress. A short list
+  // that has one of the current dailies updates that daily, and the others stay.
+  if(slots.length){
+    const old=JSON.parse(JSON.stringify(S.daily.slots)),is=r=>x=>x.active&&impKey(x)===impKey(r.c);
+    const part=slots.length<old.length&&slots.some(r=>old.some(is(r)));
+    const fresh=slots.filter(r=>!part||!old.some(is(r)));
+    // New dailies go into empty slots first.
+    const free=part?old.filter(o=>!slots.some(r=>is(r)(o))).sort((a,b)=>a.active-b.active):old;
+    S.daily.slots=old.map(o=>{
+      const r=part&&slots.find(r=>is(r)(o))||fresh[free.indexOf(o)];
+      if(!r)return part?o:{...o,active:false};
+      const same=old.find(is(r));
+      const sl={id:o.id,...r.c,stars:r.stars,active:true,val:same?same.val||0:0};
+      impProgress(r,sl.val,v=>{sl.val=v;});
+      return sl;
+    });
+  }
+  return on.length;
+}
+
+let _impPick=new Map(),_impRows=[];
+function impWhere(){const v=document.getElementById("impWhere").value;return v==="daily"?v:+v;}
+function openImport(where){
+  const sel=document.getElementById("impWhere");sel.innerHTML="";
+  const opt=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o);};
+  opt("daily","Dailies");
+  for(let w=partStartWk(getCurPart());w<=getCurWk();w++)opt(w,wkName(w));
+  sel.value=String(where);
+  document.getElementById("impText").value="";
+  document.getElementById("impPrompt").value=impPrompt();
+  _impPick=new Map();drawImport();
+  document.getElementById("ovImport").classList.add("on");
+  document.getElementById("impText").focus();
+}
+function drawImport(){
+  const where=impWhere(),box=document.getElementById("impRows"),btn=document.getElementById("impAdd");
+  _impRows=planImport(document.getElementById("impText").value,where,_impPick);
+  box.replaceChildren(..._impRows.map(r=>{
+    const row=document.createElement("label"),tick=document.createElement("input"),txt=document.createElement("span");
+    row.className="imp-row"+(r.on?"":" off")+(r.unknown?" unknown":"");
+    tick.type="checkbox";tick.checked=r.on;tick.disabled=r.off;
+    tick.onchange=()=>{_impPick.set(r.id,tick.checked);drawImport();};
+    if(r.unknown)txt.textContent=r.text;
+    else txt.innerHTML=r.to==="play4"?`Play <span class="num">4</span> matches as <span class="tag">${r.leg}</span>`:chText(r.c);
+    if(!r.unknown)txt.append(` · ⭐ ${r.stars}`+(r.val===null?"":r.val>=r.tgt?" · ✓ Completed":` · ${fmtN(r.val)} / ${fmtN(r.tgt)}`));
+    if(r.note){const n=document.createElement("small");n.textContent=r.note;txt.append(n);}
+    if(r.guess){
+      const sel=document.createElement("select"),opt=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o);};
+      opt("","Select the challenge");
+      r.guess.forEach(c=>{const d=document.createElement("div");d.innerHTML=chText({...c,mode:""});opt(impKey(c),d.textContent);});
+      sel.setAttribute("aria-label",`Challenge for "${r.text}"`);sel.value=_impPick.get("guess "+r.id)||"";
+      sel.onchange=()=>{_impPick.set("guess "+r.id,sel.value);_impPick.delete(r.id);drawImport();};
+      txt.append(sel);
+    }
+    row.append(tick,txt);return row;
+  }));
+  const n=_impRows.filter(r=>r.on).length,slots=_impRows.filter(r=>r.on&&r.to==="slot").length;
+  const gone=S.daily.slots.filter((s,i)=>s.active&&i>=slots).length;
+  document.getElementById("impNote").textContent=where==="daily"&&slots?
+    "The list replaces your changeable dailies. A daily that does not change keeps its progress."+(gone?` ${gone} other ${gone===1?"daily goes":"dailies go"} off.`:""):"";
+  const upd=_impRows.filter(r=>r.on&&r.to==="update").length,add=n-upd,many=k=>`${k} challenge${k===1?"":"s"}`;
+  btn.disabled=!n;btn.textContent=!n?"Add all":!upd?`Add ${many(n)}`:!add?`Update ${many(upd)}`:`Add ${add}, update ${upd}`;
+}
+function saveImport(){
+  const where=impWhere();
+  if(!applyImport(_impRows,where))return;
+  save();closeOv("ovImport");renderP(S.panel);updRailCounts();
 }
 
 /* ================================================================
