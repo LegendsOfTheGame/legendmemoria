@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Challenge Memoria">
 <meta name="theme-color" content="#12151d">
-<title>Challenge Memoria · Apex v0.16.4</title>
+<title>Challenge Memoria · Apex v0.17.0</title>
 <style>
 /* ==========================================================================
    Shell tokens, from Pandora Lunar's style.css (commit 739a743 and later).
@@ -560,7 +560,7 @@ body{background:var(--ink);color:var(--text);font-family:var(--font-body);font-s
            Caps: PATCH stops at 9, so a patch after x.y.9 is x.(y+1).0.
            MINOR stops at 99, so the bump after x.99.z is (x+1).0.0.
            The commit and the update time come from version.json, which the publish step writes. -->
-      <div class="rail-ver"><span id="app-version" data-version="0.16.4">v0.16.4</span><span id="app-build"></span></div>
+      <div class="rail-ver"><span id="app-version" data-version="0.17.0">v0.17.0</span><span id="app-build"></span></div>
     </div>
   </nav>
 
@@ -727,6 +727,7 @@ body{background:var(--ink);color:var(--text);font-family:var(--font-body);font-s
           <option value="equip_attachment">Equip a weapon attachment in X matches</option>
           <option value="thank_squadmate">Thank a squadmate in X matches</option>
           <option value="mantle_boost">Perform X Mantle Boosts in a single match</option>
+          <option value="mantle_boost_any">Perform X Mantle Boosts in any mode</option>
           <option value="reinforce_hardlight">Reinforce X Hardlights as a [class] legend</option>
           <option value="break_hardlight">Break X hardlights</option>
         </optgroup>
@@ -899,6 +900,7 @@ body{background:var(--ink);color:var(--text);font-family:var(--font-body);font-s
           <option value="equip_attachment">Equip a weapon attachment in X matches</option>
           <option value="thank_squadmate">Thank a squadmate in X matches</option>
           <option value="mantle_boost">Perform X Mantle Boosts in a single match</option>
+          <option value="mantle_boost_any">Perform X Mantle Boosts in any mode</option>
           <option value="reinforce_hardlight">Reinforce X Hardlights as a [class] legend</option>
           <option value="break_hardlight">Break X hardlights</option>
         </optgroup>
@@ -1071,6 +1073,7 @@ function chText(c){
     case"equip_attachment":     return`${mb}Equip a weapon attachment in ${n1} different matches`;
     case"thank_squadmate":      return`${mb}Thank a squadmate in ${n1} different matches`;
     case"mantle_boost":         return`${mb}Perform ${n1} Mantle Boosts in a single match`;
+    case"mantle_boost_any":     return`${mb}Perform ${n1} Mantle Boosts in any mode`;
     case"reinforce_hardlight":  return`${mb}Reinforce ${n1} Hardlights as a ${cls1} legend`;
     case"break_hardlight":      return`${mb}Break ${n1} hardlights`;
     case"reminder":             return`<span style="color:var(--text2)">${c.reminder||"Reminder"}</span>`;
@@ -1229,7 +1232,7 @@ function legSatisfies(leg,c){
       "survive_rings","win","outlive","ranked_matches","revive",
       "restore_health","restore_shields","open_bins","loot_stronghold","loot_epic","loot_legendary",
       "loot_care_pkg","craft_replicator","obtain_arsenal","equip_attachment",
-      "thank_squadmate","mantle_boost","break_hardlight"].includes(c.type)){
+      "thank_squadmate","mantle_boost","mantle_boost_any","break_hardlight"].includes(c.type)){
     return true;
   }
   return false;
@@ -2207,6 +2210,7 @@ const IMP_RULES=(()=>{
     ["equip_attachment",`equip a weapon attachment in ${N}(?: different)? matches`,n1],
     ["thank_squadmate",`thank (?:a |your )?squadmates? in ${N}(?: different)? matches`,n1],
     ["mantle_boost",`perform ${N} mantle boosts? ${M}`,n1],
+    ["mantle_boost_any",`perform ${N} mantle boosts?(?: in any (?:game )?modes?)?`,n1],
     ["reinforce_hardlight",`reinforce ${N} hardlights? as (?:an? )?${C}(?: legends?)?`,m=>({n1:m[1],cls:cls(m[2])})],
     ["break_hardlight",`break ${N} hardlights?`,n1],
   ].map(([type,re,get])=>({type,re:new RegExp(`^${re}$`),get}));
