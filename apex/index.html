@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Challenge Memoria">
 <meta name="theme-color" content="#12151d">
-<title>Challenge Memoria · Apex v0.16.2</title>
+<title>Challenge Memoria · Apex v0.16.4</title>
 <style>
 /* ==========================================================================
    Shell tokens, from Pandora Lunar's style.css (commit 739a743 and later).
@@ -560,7 +560,7 @@ body{background:var(--ink);color:var(--text);font-family:var(--font-body);font-s
            Caps: PATCH stops at 9, so a patch after x.y.9 is x.(y+1).0.
            MINOR stops at 99, so the bump after x.99.z is (x+1).0.0.
            The commit and the update time come from version.json, which the publish step writes. -->
-      <div class="rail-ver"><span id="app-version" data-version="0.16.2">v0.16.2</span><span id="app-build"></span></div>
+      <div class="rail-ver"><span id="app-version" data-version="0.16.4">v0.16.4</span><span id="app-build"></span></div>
     </div>
   </nav>
 
@@ -1241,6 +1241,8 @@ function scoreMains(){
   const curWn=getCurWk(),cp=getCurPart(),partStart=partStartWk(cp);
   const dailyLeg=S.daily.fixed.play4.legend;
   const dailyCls=LEG_CLASS[dailyLeg]||"";
+  // A completed daily gives no priority to its class.
+  const dailyOpen=(S.daily.fixed.play4.val||0)<4;
 
   const results=[];
   CLASSES.forEach(cls=>{
@@ -1262,7 +1264,7 @@ function scoreMains(){
       });
     }
     // dailyMatch flag for sort priority — does NOT add to displayed stars
-    const dailyMatch=(LEG_CLASS[leg]||"")===(LEG_CLASS[dailyLeg]||"");
+    const dailyMatch=dailyOpen&&(LEG_CLASS[leg]||"")===dailyCls;
     results.push({leg,cls,score,stars,matching,dailyMatch});
   });
 
@@ -2326,19 +2328,23 @@ function impGuess(p){
   return hits.length<=WEAPONS.length?hits:[];
 }
 // What the import does with each line. where: "daily" or a season week number.
-// pick: the lines whose tick the player changed, by line number and text.
+// pick: the lines whose tick the player changed, by line number and text. "guess " and "to " before
+// that name: what the player selected for a cut-off text, and the week for a repeated challenge.
 function planImport(text,where,pick=new Map()){
   const daily=where==="daily",old=daily?S.daily.slots:(S.weeks[where]||[]),seen=new Set();
   let room=daily?old.length:Math.max(0,10-old.length);
   // The end screen of a match shows dailies and weeklies in one list. A weekly must not
   // take the slot of a daily, and a daily must not go into a week.
   // The in-game panel mixes the weeks. A week that has no challenges yet gets all the lines.
-  const rest=daily||!old.length?[]:Object.keys(S.weeks).filter(w=>+w!==where).flatMap(w=>S.weeks[w]||[]);
-  const inWeek=k=>Object.keys(S.weeks).find(w=>(S.weeks[w]||[]).some(c=>impKey(c)===k));
+  // Only the weeks of the same split count: the challenges of a finished split are closed, and the
+  // game uses the same challenges again.
+  const part=daily?getCurPart():getPW(where).part,wks=Object.keys(S.weeks).filter(w=>getPW(+w).part===part);
+  const rest=daily||!old.length?[]:wks.filter(w=>+w!==where).flatMap(w=>(S.weeks[w]||[]).map(c=>({w:+w,c})));
+  const inWeek=k=>wks.find(w=>(S.weeks[w]||[]).some(c=>impKey(c)===k));
   const isDaily=(p,k)=>p.leg?p.n==="4":p.c&&(p.c.type==="play_matches"&&p.c.n1==="2"||S.daily.slots.some(c=>c.active&&impKey(c)===k));
   return cleanImportText(text).map((line,i)=>{
     const p=parseImportLine(line),r={id:i+"|"+line,text:p.text,to:daily?"slot":"week",c:p.c,note:"",on:true,off:false};
-    const cut=!p.c&&!p.leg&&(impFindCut(p.text,old)||!daily&&impFindCut(p.text,rest));
+    const cut=!p.c&&!p.leg&&(impFindCut(p.text,old)||!daily&&impFindCut(p.text,rest.map(x=>x.c)));
     if(cut){p.c=r.c={type:cut.type,n1:cut.n1,n2:cut.n2,cls1:cut.cls1,cls2:cut.cls2,cls:cut.cls,wpn:cut.wpn,mode:cut.mode,reminder:""};}
     const guess=!cut&&!p.c&&!p.leg?impGuess(p):[],chosen=guess.length===1?guess[0]:guess.find(c=>impKey(c)===pick.get("guess "+r.id));
     if(guess.length>1)r.guess=guess;
@@ -2363,13 +2369,26 @@ function planImport(text,where,pick=new Map()){
     if(seen.has(key)){r.on=false;r.note="This challenge is already in the list.";}
     else if(!daily){
       // The same challenge is not added again. It gets the new progress if that is higher.
-      const here=old.find(c=>impKey(c)===key),c=here||rest.find(c=>impKey(c)===key),cur=c?S.progress[c.id]||0:0;
-      const at=here?"Already in the week":c?`Already in ${wkLabel(+inWeek(key))}`:"";
+      // The game can give the same challenge in two weeks of a split. The text does not show which
+      // week a line is from, so the player can select it. Progress never goes down: a line with less
+      // progress than each of the other weeks is a new challenge.
+      const here=old.find(c=>impKey(c)===key),val=c=>S.progress[c.id]||0;
+      const twins=here||r.unknown?[]:rest.filter(x=>impKey(x.c)===key);
+      let twin=null;
+      if(twins.length){
+        const to=pick.get("to "+r.id);
+        twin=to==="week"?null:twins.find(x=>String(x.w)===to)||
+          (r.val===null?twins[0]:twins.find(x=>val(x.c)<r.val)||twins.find(x=>val(x.c)===r.val)||null);
+        r.weeks=twins.map(x=>x.w);r.week=twin?String(twin.w):"week";
+        if(!twin)r.note=`Also in ${r.weeks.map(w=>wkName(w)).join(", ")}. This adds it to this week as a new challenge.`;
+      }
+      const c=here||(twin&&twin.c),cur=c?val(c):0;
+      const at=here?"Already in the week":twin?`Already in ${wkName(twin.w)}`:"";
       if(c&&r.val>cur&&!r.unknown){r.to="update";r.id0=c.id;r.note=`${at}. Progress: ${fmtN(cur)} to ${fmtN(r.val)}.`;}
       else if(c){r.on=false;r.off=true;r.note=at+(r.val!==null&&r.val<cur?`, with more progress (${fmtN(cur)}).`:".");}
     }
     const other=daily?r.to==="slot"&&!mine&&!r.unknown&&inWeek(key):r.to==="week"&&!r.off&&isDaily(p,key);
-    if(r.on&&other){r.on=false;r.note=daily?`This challenge is in ${wkLabel(+other)}. Import it there.`:"This is a daily challenge. Import it in Daily.";}
+    if(r.on&&other){r.on=false;r.note=daily?`This challenge is in ${wkName(+other)}. Import it there.`:"This is a daily challenge. Import it in Daily.";}
     else if(other)r.note="This is a daily challenge. Import it in Daily.";
     seen.add(key);
     if(pick.has(r.id)&&!r.off)r.on=pick.get(r.id);
@@ -2457,6 +2476,14 @@ function drawImport(){
       r.guess.forEach(c=>{const d=document.createElement("div");d.innerHTML=chText({...c,mode:""});opt(impKey(c),d.textContent);});
       sel.setAttribute("aria-label",`Challenge for "${r.text}"`);sel.value=_impPick.get("guess "+r.id)||"";
       sel.onchange=()=>{_impPick.set("guess "+r.id,sel.value);_impPick.delete(r.id);drawImport();};
+      txt.append(sel);
+    }
+    if(r.weeks){
+      const sel=document.createElement("select"),opt=(v,t)=>{const o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o);};
+      r.weeks.forEach(w=>opt(w,`It is the challenge of ${wkName(w)}`));
+      opt("week",`Add it to ${wkName(where)}`);
+      sel.setAttribute("aria-label",`Week for "${r.text}"`);sel.value=r.week;
+      sel.onchange=()=>{_impPick.set("to "+r.id,sel.value);_impPick.delete(r.id);drawImport();};
       txt.append(sel);
     }
     row.append(tick,txt);return row;
